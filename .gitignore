@@ -7,7 +7,23 @@ venv/
 .env/
 
 .ipynb_checkpoints/
-
+.DS_Store
 
 # 忽略 scripts/my_run.sh 文件
 scripts/my_run.sh
+
+# Ignore RSIB.pth file
+RSIB.pth
+
+# Ignore dataset directories
+/gs_net/data/datasets/FloodNet
+/gs_net/data/datasets/FLAIR_test
+/gs_net/data/datasets/FAST_val
+
+# Ignore detectron2 folder
+detectron2/
+
+# Ignore output directory
+output/
+
+.gitignore

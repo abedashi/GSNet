@@ -1,4 +1,10 @@
 # Copyright (c) Facebook, Inc. and its affiliates.
+# Copyright (c) Facebook, Inc. and its affiliates.
+
+import sys
+import os
+sys.path.insert(0, os.path.abspath('./detectron2'))
+
 from typing import Tuple
 
 import torch
@@ -20,7 +26,7 @@ import os
 def BuildRSIB(Weights):
     model = vit_base(patch_size=8, num_classes=0)
     if os.path.isfile(Weights):
-        state_dict = torch.load(Weights, map_location='cpu')
+        state_dict = torch.load(Weights, map_location='cpu', weights_only=False)
         checkpoint_key = "teacher"
         if checkpoint_key is not None and checkpoint_key in state_dict:
             print(f"Take key {checkpoint_key} in provided checkpoint dict")
@@ -148,8 +154,9 @@ class GSNet(nn.Module):
         backbone = None
         sem_seg_head = build_sem_seg_head(cfg, None)
         if cfg.MODEL.SEM_SEG_HEAD.USE_DINO_CORR:
-            
-            dino = BuildRSIB(os.getenv('RSIB_CKPT'))
+            # Use environment variable if set, otherwise use default path
+            rsib_ckpt = os.getenv('RSIB_CKPT', './RSIB.pth')
+            dino = BuildRSIB(rsib_ckpt)
             dino_ft = cfg.MODEL.SEM_SEG_HEAD.DINO_FINETUNE
             for name, params in dino.named_parameters():
                 if dino_ft == "attention":
@@ -327,5 +334,4 @@ class GSNet(nn.Module):
 
                 output = sem_seg_postprocess(outputs[0], image_size, height, width)
                 processed_results = [{'sem_seg': output}]
-                return processed_results        
-        
+                return processed_results

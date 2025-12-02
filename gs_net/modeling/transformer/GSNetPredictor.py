@@ -2,6 +2,10 @@
 # Modified by Bowen Cheng from: https://github.com/facebookresearch/detr/blob/master/models/detr.py
 # Modified by Jian Ding from: https://github.com/facebookresearch/MaskFormer/blob/main/mask_former/modeling/transformer/transformer_predictor.py
 # Modified by Heeseong Shin from: https://github.com/dingjiansw101/ZegFormer/blob/main/mask_former/mask_former_model.py
+import sys
+import os
+sys.path.insert(0, os.path.abspath('./detectron2'))
+
 import fvcore.nn.weight_init as weight_init
 import torch
 
@@ -67,7 +71,7 @@ class GSNetPredictor(nn.Module):
         if self.test_class_texts == None:
             self.test_class_texts = self.class_texts
         device = "cuda" if torch.cuda.is_available() else "cpu"
-  
+        self.device = device
         self.tokenizer = None
         path_to_remote_clip = '/media/zpp2/PHDD/RemoteCLIP/models--chendelong--RemoteCLIP/snapshots/bf1d8a3ccf2ddbf7c875705e46373bfe542bce38/RemoteCLIP-ViT-B-32.pt'
         if clip_pretrained == "ViT-G" or clip_pretrained == "ViT-H":
@@ -219,9 +223,9 @@ class GSNetPredictor(nn.Module):
             else:
                 texts = [template.format(classname) for template in templates]  # format with class
             if self.tokenizer is not None:
-                texts = self.tokenizer(texts).cuda()
-            else: 
-                texts = clip.tokenize(texts).cuda()
+                texts = self.tokenizer(texts).to(self.device)
+            else:
+                texts = clip.tokenize(texts).to(self.device)
             class_embeddings = clip_model.encode_text(texts)
             class_embeddings = class_embeddings / class_embeddings.norm(dim=-1, keepdim=True)
             if len(templates) != class_embeddings.shape[0]:
@@ -229,7 +233,7 @@ class GSNetPredictor(nn.Module):
                 class_embeddings = class_embeddings / class_embeddings.norm(dim=-1, keepdim=True)
             class_embedding = class_embeddings
             zeroshot_weights.append(class_embedding)
-        zeroshot_weights = torch.stack(zeroshot_weights, dim=1).cuda()
+        zeroshot_weights = torch.stack(zeroshot_weights, dim=1).to(self.device)
         return zeroshot_weights
     
     def get_text_embeds(self, classnames, templates, clip_model, prompt=None):
@@ -245,9 +249,9 @@ class GSNetPredictor(nn.Module):
                 else:
                     texts = [template.format(classname) for template in templates]  # format with class
                 if self.tokenizer is not None:
-                    texts = self.tokenizer(texts).cuda()
-                else: 
-                    texts = clip.tokenize(texts).cuda()
+                    texts = self.tokenizer(texts).to(self.device)
+                else:
+                    texts = clip.tokenize(texts).to(self.device)
                 tokens.append(texts)
             tokens = torch.stack(tokens, dim=0).squeeze(1)
 
